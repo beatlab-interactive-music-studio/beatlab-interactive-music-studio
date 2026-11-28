@@ -368,7 +368,8 @@ function validateNotes(raw: unknown, where: string): MelodyNote[] | string {
     if (!isNum(n.velocity) || n.velocity < 0 || n.velocity > 1) return `${w}.velocity must be between 0 and 1.`;
     if (n.slide !== undefined && typeof n.slide !== 'boolean') return `${w}.slide must be true or false.`;
     if (n.glide !== undefined && !isLinkMode(n.glide)) return `${w}.glide must be one of smooth, long, snap, tie, late.`;
-    notes.push({ id: n.id, pitch: n.pitch as string, step: n.step, lengthSteps: n.lengthSteps, velocity: n.velocity, ...(n.slide === true ? { slide: true, ...(n.slide === true && isLinkMode(n.glide) ? { glide: n.glide } : {}) } : {}) });
+    if (n.linkFrom !== undefined && typeof n.linkFrom !== 'string') return `${w}.linkFrom must be the id of another note.`;
+    notes.push({ id: n.id, pitch: n.pitch as string, step: n.step, lengthSteps: n.lengthSteps, velocity: n.velocity, ...(n.slide === true ? { slide: true, ...(isLinkMode(n.glide) ? { glide: n.glide } : {}), ...(typeof n.linkFrom === 'string' && n.linkFrom !== n.id ? { linkFrom: n.linkFrom } : {}) } : {}) });
   }
   return notes;
 }

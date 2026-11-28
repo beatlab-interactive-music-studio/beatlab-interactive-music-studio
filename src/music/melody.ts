@@ -4,7 +4,8 @@ import { LEGACY_STEPS, STEPS } from './pattern';
 import { MelodyInstrumentId } from '../audio/instruments';
 
 // One data model for BOTH Easy and Advanced melody views.
-export type MelodyNote = { id: string; pitch: string; step: number; lengthSteps: number; velocity: number; slide?: boolean; glide?: LinkMode };
+// `linkFrom` = the id of the note that drew the LINK to this slide, so two notes cannot steal the same glide.
+export type MelodyNote = { id: string; pitch: string; step: number; lengthSteps: number; velocity: number; slide?: boolean; glide?: LinkMode; linkFrom?: string };
 /** How a LINK glides to the note it points at (stored on that second note). No value = the older behaviour ('late'). */
 export type LinkMode = 'smooth' | 'long' | 'snap' | 'tie' | 'late';
 export const LINK_MODES: { id: LinkMode; label: string; hint: string }[] = [
@@ -63,7 +64,7 @@ function make(midi: number, step: number, lengthSteps: number, velocity = DEFAUL
   return { id: `n${midi}_${step}`, pitch: midiToNote(midi), step, lengthSteps, velocity: clampVelocity(velocity) };
 }
 
-const keepSlide = (from: MelodyNote, to: MelodyNote): MelodyNote => from.slide ? { ...to, slide: true, ...(from.glide ? { glide: from.glide } : {}) } : to;
+const keepSlide = (from: MelodyNote, to: MelodyNote): MelodyNote => from.slide ? { ...to, slide: true, ...(from.glide ? { glide: from.glide } : {}), ...(from.linkFrom ? { linkFrom: from.linkFrom } : {}) } : to;
 function midiOf(n: MelodyNote): number { return noteToMidi(n.pitch) ?? -1; }
 
 /** Sorts, clips lengths to the bar, drops invalid notes and overlapping notes of the same pitch. */
@@ -78,7 +79,7 @@ export function normalizeNotes(notes: MelodyNote[]): MelodyNote[] {
     if (n.step < (lastEnd.get(midi) ?? 0)) continue;
     const len = Math.min(Math.round(n.lengthSteps), STEPS - n.step);
     lastEnd.set(midi, n.step + len);
-    out.push(n.slide ? { ...make(midi, n.step, len, n.velocity), slide: true, ...(n.glide ? { glide: n.glide } : {}) } : make(midi, n.step, len, n.velocity));   // keep the slide flag and its glide style
+    out.push(n.slide ? { ...make(midi, n.step, len, n.velocity), slide: true, ...(n.glide ? { glide: n.glide } : {}), ...(n.linkFrom ? { linkFrom: n.linkFrom } : {}) } : make(midi, n.step, len, n.velocity));   // keep the slide flag, its glide style and its owner
   }
   return out;
 }
@@ -132,8 +133,23 @@ function wrap(midi: number): number {
   return m;
 }
 
+/**
+ * Runs a change that rebuilds the note ids (transpose, snap, scale change) and moves every `linkFrom`
+ * to the new id of the note it points at, so a LINK keeps its owner when the pitches change.
+ */
+function withLinksMoved(notes: MelodyNote[], change: (n: MelodyNote) => MelodyNote): MelodyNote[] {
+  const changed = notes.map(n => ({ old: n.id, note: change(n) }));
+  const idOf = new Map(changed.map(c => [c.old, c.note.id]));
+  return changed.map(({ note }) => {
+    if (!note.linkFrom) return note;
+    const owner = idOf.get(note.linkFrom);
+    if (!owner) { const { linkFrom: _gone, ...rest } = note; void _gone; return rest; }   // the note it pointed at is gone
+    return { ...note, linkFrom: owner };
+  });
+}
+
 export function transposeNotes(notes: MelodyNote[], semitones: number): MelodyNote[] {
-  return normalizeNotes(notes.map(n => keepSlide(n, make(wrap(midiOf(n) + semitones), n.step, n.lengthSteps, n.velocity))));
+  return normalizeNotes(withLinksMoved(notes, n => keepSlide(n, make(wrap(midiOf(n) + semitones), n.step, n.lengthSteps, n.velocity))));
 }
 
 /** Moves every note to the nearest note of the scale (ties go down) so it always sounds in key. */
@@ -145,7 +161,7 @@ export function snapNotesToScale(notes: MelodyNote[], keyPc: number, scale: Scal
     }
     return midi;
   };
-  return normalizeNotes(notes.map(n => keepSlide(n, make(wrap(snap(midiOf(n))), n.step, n.lengthSteps, n.velocity))));
+  return normalizeNotes(withLinksMoved(notes, n => keepSlide(n, make(wrap(snap(midiOf(n))), n.step, n.lengthSteps, n.velocity))));
 }
 
 /**
@@ -156,7 +172,7 @@ export function remapToScale(notes: MelodyNote[], keyPc: number, from: ScaleName
   if (from === to) return normalizeNotes(notes);
   const fromIv = SCALES[from].intervals;
   const toIv = SCALES[to].intervals;
-  return normalizeNotes(notes.map(n => {
+  return normalizeNotes(withLinksMoved(notes, n => {
     const rel = midiOf(n) - keyPc;
     let octave = Math.floor(rel / 12);
     const pc = rel - octave * 12;
@@ -291,7 +307,7 @@ export function toggleSlide(notes: MelodyNote[], id: string): MelodyNote[] {
   if (!notes.some(n => n.id === id)) return notes;
   return notes.map(n => {
     if (n.id !== id) return n;
-    if (n.slide) { const { slide: _gone, glide: _g, ...rest } = n; void _gone; void _g; return rest; }
+    if (n.slide) { const { slide: _gone, glide: _g, linkFrom: _l, ...rest } = n; void _gone; void _g; void _l; return rest; }
     return { ...n, slide: true };
   });
 }
@@ -339,7 +355,8 @@ export function slidePath(notes: MelodyNote[], n: MelodyNote): SlidePath | null 
   const path: { at: number; cents: number }[] = []; const skip: string[] = [];
   let end = n.step + n.lengthSteps; let cents = 0; let guard = 0;
   while (guard++ < 8) {
-    const cand = notes.filter(s => s.slide && !skip.includes(s.id) && s.step > n.step && s.step <= end && noteToMidi(s.pitch) !== null);
+    const cand = notes.filter(s => s.slide && !skip.includes(s.id) && s.step > n.step && s.step <= end && noteToMidi(s.pitch) !== null
+      && (!s.linkFrom || s.linkFrom === n.id || skip.includes(s.linkFrom)));   // a LINK belongs to the note that drew it, and to the rest of its chain
     if (cand.length === 0) break;
     const first = Math.min(...cand.map(s => s.step));
     const s = cand.filter(o => o.step === first).reduce((best, o) => Math.abs((noteToMidi(o.pitch) as number) - base) < Math.abs((noteToMidi(best.pitch) as number) - base) ? o : best);
@@ -362,7 +379,7 @@ export function linkNotes(notes: MelodyNote[], fromId: string, toId: string, mod
   if (!a || !b || a.id === b.id || b.step <= a.step) return notes;
   if (noteToMidi(a.pitch) === null || noteToMidi(b.pitch) === null) return notes;
   const stretched = a.step + a.lengthSteps < b.step ? resizeNote(notes, a.id, b.step - a.step) : notes;
-  return stretched.map(n => n.id === b.id ? { ...n, slide: true, glide: mode } : n);
+  return stretched.map(n => n.id === b.id ? { ...n, slide: true, glide: mode, linkFrom: a.id } : n);
 }
 /** The arrows to draw: every note that glides, from the note before it (a plain note, or the slide note before it in a chain) to the slide note. */
 export function linkEdges(notes: MelodyNote[]): { from: string; to: string }[] {

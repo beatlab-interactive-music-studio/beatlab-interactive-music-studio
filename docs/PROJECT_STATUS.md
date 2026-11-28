@@ -246,3 +246,9 @@ Built after the crackle diagnosis and the user's OK. Live SHAPE LAB sounds only;
 
 ## v0.26.3 — the first track is called LEAD
 - The first track of a new project (and the name used for new tracks of that kind) is **Lead** instead of Melody. Projects that were saved before keep the name they have. The e2e scripts in `tools/` use the LEAD tab.
+
+## v0.26.4 — a LINK belongs to the note that drew it
+- Bug: the same slide note could be claimed by two notes, so the roll drew two arrows into one note and the glide happened twice (and the middle note was stretched longer than it was drawn). Reproduced with D4 → E4 and a note starting in between.
+- Fix: the slide note made by a LINK now stores `linkFrom` = the id of the note that drew it. A slide is claimed only by its owner, or by the chain that continues from it. Code: `linkFrom` in `MelodyNote`, the ownership filter in `slidePath` (`src/music/melody.ts`), and `withLinksMoved()`, which keeps the ownership when transpose, snapping or a scale change rebuild the note ids. `validateNotes` in `src/project/project.ts` accepts and saves it.
+- Projects saved before keep working: `linkFrom` is optional, so an older link behaves as before until it is drawn again. Hand-made slide notes (the ⤴ button) are not affected.
+- Tests: `src/music/link.test.ts` (8 unit tests: no stolen glide, the owner keeps the glide after a transpose).

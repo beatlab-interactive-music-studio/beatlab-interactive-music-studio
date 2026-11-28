@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MelodyNote, isSlideTarget, linkEdges, linkNotes, slidePath } from './melody';
+import { MelodyNote, isSlideTarget, linkEdges, linkNotes, slidePath, transposeNotes } from './melody';
 
 const n = (id: string, pitch: string, step: number, lengthSteps: number): MelodyNote => ({ id, pitch, step, lengthSteps, velocity: 0.8 });
 
@@ -41,5 +41,20 @@ describe('LINK (arrow from one note to a later note)', () => {
     const out = linkNotes([n('a', 'C4', 0, 1), n('b', 'E4', 1, 1)], 'a', 'b', 'long');
     const p = slidePath(out, out[0])?.path ?? [];
     expect(p[0].at).toBeGreaterThanOrEqual(0); expect(p[1].at).toBeLessThanOrEqual(2);
+  });
+  it('a link across another note does not let that note steal the glide', () => {
+    // A3 is linked to E4; D4 sits in between and ends right where E4 starts, so it also "reaches" E4.
+    const out = linkNotes([n('a3', 'A3', 0, 2), n('d4', 'D4', 1, 1), n('e4', 'E4', 2, 1)], 'a3', 'e4');
+    expect(linkEdges(out)).toEqual([{ from: 'a3', to: 'e4' }]);                       // one arrow, not two
+    expect(slidePath(out, out.find(x => x.id === 'd4')!)).toBeNull();                 // D4 is a plain note again
+    expect(isSlideTarget(out, out.find(x => x.id === 'e4')!)).toBe(true);             // E4 is still the silent end
+  });
+  it('keeps one owner for the glide after a transpose', () => {
+    // the ids are rebuilt on transpose, so the link must be moved to the new id of the first note
+    const linked = linkNotes([n('a3', 'A3', 0, 2), n('d4', 'D4', 1, 1), n('e4', 'E4', 2, 1)], 'a3', 'e4');
+    const moved = transposeNotes(linked, 2);
+    const edges = linkEdges(moved);
+    expect(edges).toHaveLength(1);
+    expect(edges[0].from).toBe(moved[0].id);
   });
 });
