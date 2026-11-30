@@ -252,3 +252,8 @@ Built after the crackle diagnosis and the user's OK. Live SHAPE LAB sounds only;
 - Fix: the slide note made by a LINK now stores `linkFrom` = the id of the note that drew it. A slide is claimed only by its owner, or by the chain that continues from it. Code: `linkFrom` in `MelodyNote`, the ownership filter in `slidePath` (`src/music/melody.ts`), and `withLinksMoved()`, which keeps the ownership when transpose, snapping or a scale change rebuild the note ids. `validateNotes` in `src/project/project.ts` accepts and saves it.
 - Projects saved before keep working: `linkFrom` is optional, so an older link behaves as before until it is drawn again. Hand-made slide notes (the ⤴ button) are not affected.
 - Tests: `src/music/link.test.ts` (8 unit tests: no stolen glide, the owner keeps the glide after a transpose).
+
+## v0.26.5 — play from anywhere, and loop from there
+- The timeline already let you jump to a time, but STOP forgot the position and the loop always closed on bar 1. Now the step you seek is where PLAY starts **and** where the loop closes: seek to 12 s, stop, press PLAY, and the song runs 12 s → end → back to 12 s.
+- In PATTERN mode the same works inside the pattern: a loop from step 9 covers steps 9–32 only.
+- Code: `frameAt` in `src/project/song.ts` takes a `from` step (0 = the old behaviour, out of range = 0); `src/audio/engine.ts` keeps `startStep` across STOP; `src/App.tsx` no longer resets it.

@@ -89,11 +89,22 @@ export type Frame = { bar: number; step: number; pattern: number | null; songSte
 /**
  * Where playback is at a given 16th-note tick (counted from the start of playback).
  * PATTERN mode loops the chosen pattern; SONG mode walks the playlist bar by bar and loops at its end.
+ * `from` = the step PLAY starts at: the loop closes there instead of at 0. A value of 0 (or one out
+ * of range) keeps the plain "from the beginning" behaviour.
  */
-export function frameAt(tick: number, playlist: Playlist, mode: PlayMode, current: number): Frame {
+export function frameAt(tick: number, playlist: Playlist, mode: PlayMode, current: number, from = 0): Frame {
   const t = Math.max(0, Math.floor(tick));
-  const step = t % STEPS;
-  if (mode === 'pattern' || playlist.length === 0) return { bar: 0, step, pattern: current, songStep: step };
-  const bar = Math.floor(t / STEPS) % playlist.length;
-  return { bar, step, pattern: playlist[bar], songStep: bar * STEPS + step };
+  const start = Number.isFinite(from) ? Math.floor(from) : 0;
+  if (mode === 'pattern' || playlist.length === 0) {
+    const f = start > 0 && start < STEPS ? start : 0;
+    const window = STEPS - f;
+    const step = f + (((t - f) % window) + window) % window;
+    return { bar: 0, step, pattern: current, songStep: step };
+  }
+  const total = playlist.length * STEPS;
+  const f = start > 0 && start < total ? start : 0;
+  const window = total - f;
+  const pos = f + (((t - f) % window) + window) % window;
+  const bar = Math.floor(pos / STEPS);
+  return { bar, step: pos % STEPS, pattern: playlist[bar], songStep: pos };
 }
