@@ -105,4 +105,12 @@ describe('frameAt (where playback is)', () => {
     expect(frameAt(5, [0], 'song', 0, 999)).toMatchObject({ bar: 0, step: 5 });
     expect(frameAt(5, pl, 'song', 0, -7)).toMatchObject({ bar: 0, step: 5 });
   });
+  it('a long run from the middle never walks back to the first bars', () => {
+    const bars: number[] = [];
+    for (let t = 64; t < 64 + 200; t++) bars.push(frameAt(t, pl, 'song', 0, 64).bar);
+    expect(bars[0]).toBe(2);
+    expect(bars.at(-1)).toBe(2);
+    expect(bars.includes(0)).toBe(false);
+    expect(bars.includes(1)).toBe(false);
+  });
 });
