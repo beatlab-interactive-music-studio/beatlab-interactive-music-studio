@@ -86,4 +86,23 @@ describe('frameAt (where playback is)', () => {
     expect(frameAt(-5, pl, 'song', 0)).toMatchObject({ bar: 0, step: 0 });
     expect(frameAt(20, [], 'song', 3)).toMatchObject({ pattern: 3, step: 20 });
   });
+  it('song mode started in the middle loops back to that middle', () => {
+    // 4 slots = 128 steps. Starting at step 64 (bar 2) the loop must close on 64, not on 0.
+    expect(frameAt(64, pl, 'song', 0, 64)).toMatchObject({ bar: 2, step: 0, pattern: null, songStep: 64 });
+    expect(frameAt(127, pl, 'song', 0, 64)).toMatchObject({ bar: 3, step: 31, pattern: 2, songStep: 127 });
+    expect(frameAt(128, pl, 'song', 0, 64)).toMatchObject({ bar: 2, step: 0, pattern: null, songStep: 64 });
+  });
+  it('pattern mode loops inside the pattern from the chosen step', () => {
+    expect(frameAt(8, [0], 'pattern', 0, 8)).toMatchObject({ step: 8, pattern: 0 });
+    expect(frameAt(31, [0], 'pattern', 0, 8)).toMatchObject({ step: 31 });
+    expect(frameAt(32, [0], 'pattern', 0, 8)).toMatchObject({ step: 8 });
+  });
+  it('from = 0 is exactly the old behaviour', () => {
+    expect(frameAt(128, pl, 'song', 0, 0)).toEqual(frameAt(128, pl, 'song', 0));
+    expect(frameAt(37, pl, 'pattern', 1, 0)).toEqual(frameAt(37, pl, 'pattern', 1));
+  });
+  it('a start step out of range falls back to the beginning', () => {
+    expect(frameAt(5, [0], 'song', 0, 999)).toMatchObject({ bar: 0, step: 5 });
+    expect(frameAt(5, pl, 'song', 0, -7)).toMatchObject({ bar: 0, step: 5 });
+  });
 });
