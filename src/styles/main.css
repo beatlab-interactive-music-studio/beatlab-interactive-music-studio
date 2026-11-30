@@ -290,6 +290,9 @@ body,.panel,button,select,input{transition:background-color .15s,color .15s,bord
 .mlabel.key:hover{color:var(--text);background:var(--raised)}
 .mlabel.key:active{background:var(--accent);color:var(--onaccent)}
 .mhead .stepcur{color:var(--accent-text);font-weight:700}
+.mhead .head-step{background:none;border:0;color:var(--muted);font-family:'DM Mono',monospace;font-size:9px;padding:0}
+.mhead .head-step:hover{color:var(--accent-text)}
+.mhead .head-step.startmark{background:var(--accent);color:var(--onaccent);border-radius:4px;font-weight:700}
 .mcell.stepcur:not(.on){background:color-mix(in srgb,var(--accent) 22%,var(--raised));border-color:var(--accent)}
 .keys-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:12px 24px}
 .keys-bar .octave{display:inline-flex;align-items:center;gap:6px;font-family:'DM Mono',monospace;font-size:10px;letter-spacing:1px;color:var(--muted)}
@@ -322,6 +325,8 @@ body,.panel,button,select,input{transition:background-color .15s,color .15s,bord
 .tl-slots{position:absolute;left:0;right:0;bottom:0;height:36px;display:flex}
 .tl-slot{flex:1;border-left:1px solid var(--bg2);background:color-mix(in srgb,var(--c,var(--line)) 55%,transparent)}
 .tl-slot.empty{background:var(--surface2);opacity:.5}
+.tl-loop-start{position:absolute;top:0;bottom:0;width:2px;background:var(--accent);opacity:.7;pointer-events:none}
+.tl-loop-start::after{content:"";position:absolute;top:0;left:-4px;width:9px;height:9px;border-radius:50%;background:var(--accent)}
 .tl-head-line{will-change:transform;position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--strong);box-shadow:0 0 8px var(--strong);pointer-events:none;left:0}
 
 /* v0.18.2 per-note velocity bars (chords side by side) */

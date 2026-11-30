@@ -88,13 +88,14 @@ export default function Timeline({ mode, playlist, sections, current, bpm, playi
       <span className="tl-label">TIMELINE</span>
       <button className="tl-btn" aria-label="Back to the start" title="Back to the start (Home)" onClick={() => onSeek(0)}>⏮</button>
       <span className="tl-clock"><b ref={timeRef}>0:00.0</b> / {formatTime(totalSec)}</span>
-      <span className="tl-hint">{mode === 'pattern' ? 'THIS PATTERN LOOPS' : 'CLICK OR DRAG TO JUMP · ← → = 1 SECOND · SHIFT = 1 SLOT'}</span>
+      <span className="tl-hint">{startStep > 0 ? `LOOP FROM ${formatTime(stepsToSeconds(Math.min(startStep, total), bpm))}` : mode === 'pattern' ? 'THIS PATTERN LOOPS' : 'CLICK OR DRAG TO JUMP · ← → = 1 SECOND · SHIFT = 1 SLOT'}</span>
     </div>
     <div className="tl-track" ref={trackRef} role="slider" tabIndex={0} aria-label="Song position" aria-valuemin={0} aria-valuemax={Math.round(totalSec)} aria-valuenow={Math.round(stepsToSeconds(startStep, bpm))}
       aria-valuetext={formatTime(stepsToSeconds(startStep, bpm))} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onKeyDown={key}>
       <div className="tl-ruler">{marks.map(t => <span key={t} className="tl-mark" style={{ left: `${(t / totalSec) * 100}%` }}><i />{formatTime(t)}</span>)}</div>
       {mode === 'song' && <div className="tl-sections">{sections.map((s, i) => s.start < slots.length && <span key={i} className="tl-section" style={{ left: `${(s.start / slots.length) * 100}%`, width: `${(Math.min(s.length, slots.length - s.start) / slots.length) * 100}%`, ['--sec' as string]: SECTION_COLORS[i % SECTION_COLORS.length] }}>{s.name}</span>)}</div>}
       <div className="tl-slots">{slots.map((p, i) => <span key={i} className={'tl-slot' + (p === null ? ' empty' : '') + (mode === 'song' && sectionIndexAt(sections, i) >= 0 ? ' in-sec' : '')} style={p === null ? undefined : { ['--c' as string]: patternColor(p) }} />)}</div>
+      {startStep > 0 && <div className="tl-loop-start" style={{ left: `${(Math.min(startStep, total) / total) * 100}%` }} title="The loop starts here" aria-hidden="true" />}
       <div className="tl-head-line" ref={headRef} />
     </div>
   </div>;

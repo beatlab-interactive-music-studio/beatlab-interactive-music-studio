@@ -35,6 +35,7 @@ type Props = {
   onInstrument: (id: MelodyInstrumentId) => void;
   onArp: (patch: Partial<ArpSettings>) => void;
   playingStep: number;
+  startStep?: number; onSetStart?: (step: number) => void;   // "start the loop here" (pattern mode only)
 };
 
 const LENGTHS: Record<TrackKind, [string, number][]> = {
@@ -176,7 +177,7 @@ export default function TrackPanel(p: Props) {
       <button className={touchDraw ? 'sel' : ''} aria-pressed={touchDraw} onClick={() => setTouchDraw(true)}>✏ DRAW (drag = long note)</button>
     </div>}
     <PianoRoll onPlay={p.onPlay} onPlayPattern={p.onPlayPattern} playing={p.playing} patternOn={p.patternOn} slide={track.kind !== 'arp'} notes={p.notes} onNotes={p.onNotes} advanced={advanced} octave={oct} keyPc={p.keyPc} scale={p.scale} defaultLength={length} velocity={velocity}
-      enabled={p.enabled} playingStep={p.playingStep} accent={p.accent} touchDraw={touchDraw} onPreview={p.onPreview} liveNotes={p.liveNotes} cursor={p.cursor} />
+      enabled={p.enabled} playingStep={p.playingStep} accent={p.accent} touchDraw={touchDraw} onPreview={p.onPreview} liveNotes={p.liveNotes} cursor={p.cursor} startStep={p.startStep} onSetStart={p.onSetStart} />
     <div className="grid-footer">
       <span>CLICK = NEW NOTE · DRAG SIDEWAYS = ANY LENGTH · DRAG A NOTE'S END TO STRETCH · CLICK A NOTE TO REMOVE IT</span>
       <button onClick={() => p.onNotes([])}>CLEAR {name.toUpperCase()} ↗</button>

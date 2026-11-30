@@ -553,7 +553,7 @@ export default function App() {
   const renderTrack = (t: TrackDef) => <TrackPanel key={t.id} track={t} accent={trackAccent(tracks.indexOf(t))} onRename={n => renameTrack(t.id, n)} onDelete={() => deleteTrack(t.id)}
     synths={synths} notes={notesFor(pattern, t.id)} onNotes={setTrackNotes(t.id)} enabled={!(channels[t.id]?.muted)}
     onEnabled={on => changeChannel(t.id, { muted: !on })} solo={!!channels[t.id]?.solo} onSolo={solo => changeChannel(t.id, { solo })} keyPc={keyPc} scale={scale} onKeyChange={changeKey} onScaleChange={changeScale}
-    onPlay={playing ? stop : play} onPlayPattern={() => audition(cur)} playing={playing} patternOn={playing && mode === 'pattern'} onInstrument={(id: MelodyInstrumentId) => setInstrument(t.id, id)} onArp={patch => setTrackArp(t.id, patch)} playingStep={stepHere} onPreview={(m, d) => previewNote(t.id, m, d)} liveNotes={liveNotes} cursor={rec && !playing && view === t.id ? stepCursor : -1} />;
+    onPlay={playing ? stop : play} onPlayPattern={() => audition(cur)} playing={playing} patternOn={playing && mode === 'pattern'} onInstrument={(id: MelodyInstrumentId) => setInstrument(t.id, id)} onArp={patch => setTrackArp(t.id, patch)} playingStep={stepHere} onPreview={(m, d) => previewNote(t.id, m, d)} liveNotes={liveNotes} cursor={rec && !playing && view === t.id ? stepCursor : -1} startStep={mode === 'pattern' ? startStep : -1} onSetStart={mode === 'pattern' ? seek : undefined} />;
 
   // key and scale are shared by all tracks and all patterns, so changing them moves the whole song together
   const changeKey = (next: number) => { setPatterns(ps => mapNotes(ps, n => transposeNotes(n, easyRoot(next) - easyRoot(keyPc)))); setKeyPc(next); };

@@ -26,6 +26,8 @@ type Props = {
   onPlayPattern?: () => void; // the THIS PATTERN button right above the roll (loops only the pattern that is open)
   playing?: boolean; patternOn?: boolean;
   touchDraw: boolean;       // touch screens: true = dragging draws or stretches notes, false = dragging scrolls (a tap still adds or removes a note)
+  startStep?: number;       // the step the loop starts at (pattern mode). -1 = from the beginning
+  onSetStart?: (step: number) => void;  // clicking a number in the header above the roll
 };
 
 const ADV_ROW_PX = 23; // 20px row + 3px gap
@@ -59,7 +61,7 @@ const Row = memo(function Row({ midi, name, inKey, isRoot, live, advanced, curso
  * Piano roll. CLICK an empty cell = new note (default length). DRAG sideways from an empty cell = a note of any length.
  * DRAG sideways from a cell of an existing note = stretch / shrink it. CLICK an existing note = remove it.
  */
-export default function PianoRoll({ onPlay, onPlayPattern, playing = false, patternOn = false, octave = 0, slide = true, notes, onNotes, advanced, keyPc, scale, defaultLength, velocity, enabled, playingStep, accent, touchDraw, onPreview, liveNotes, cursor = -1 }: Props) {
+export default function PianoRoll({ onPlay, onPlayPattern, playing = false, patternOn = false, octave = 0, slide = true, notes, onNotes, advanced, keyPc, scale, defaultLength, velocity, enabled, playingStep, accent, touchDraw, onPreview, liveNotes, cursor = -1, startStep = -1, onSetStart }: Props) {
   const rollRef = useRef<HTMLDivElement>(null);
   const drag = useRef<Drag | null>(null);
   const laneDragging = useRef(false);
@@ -259,7 +261,9 @@ export default function PianoRoll({ onPlay, onPlayPattern, playing = false, patt
         {(arrows.length > 0 || band) && <svg className="link-svg" aria-hidden="true"><defs><marker id="link-head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor" /></marker></defs>
           {arrows.map((a, i) => <g key={i}><line x1={a.x1} y1={a.y1} x2={a.x2} y2={a.y2} markerEnd="url(#link-head)" /><text x={(a.x1 + a.x2) / 2 + 6} y={(a.y1 + a.y2) / 2 - 4}>{a.label}</text></g>)}
           {band && <line className="band" x1={band.x1} y1={band.y1} x2={band.x2} y2={band.y2} markerEnd="url(#link-head)" />}</svg>}
-        <div className="mrow mhead"><span />{Array.from({ length: STEPS }, (_, i) => <span key={i} className={(i === 16 ? 'bar2' : '') + (i === cursor ? ' stepcur' : '')}>{i + 1}</span>)}</div>
+        <div className="mrow mhead"><span />{Array.from({ length: STEPS }, (_, i) => onSetStart
+        ? <button key={i} type="button" className={'head-step' + (i === startStep ? ' startmark' : '') + (i === 16 ? ' bar2' : '')} title={`Start the loop at step ${i + 1} (click another number to move it, ⏮ on the timeline = from step 1)`} aria-label={`Start the loop at step ${i + 1}`} onClick={() => onSetStart(i)}>{i + 1}</button>
+        : <span key={i} className={(i === 16 ? 'bar2' : '') + (i === cursor ? ' stepcur' : '')}>{i + 1}</span>)}</div>
         {rows.map(midi => {
           const d = rowData.get(midi);
           const isLive = liveRows.has(midi);
